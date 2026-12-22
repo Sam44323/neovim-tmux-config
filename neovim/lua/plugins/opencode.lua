@@ -1,9 +1,7 @@
+-- Needs Neovim 0.12+ and OpenCode 2+
 return {
   {
     "nickjvandyke/opencode.nvim",
-    dependencies = {
-      { "folke/snacks.nvim", opts = { input = {}, picker = {} } },
-    },
     -- Remember the directory nvim was launched from (the project root).
     init = function() vim.g.opencode_root = vim.fn.getcwd() end,
     config = function()
@@ -19,18 +17,16 @@ return {
       local function oc_tab_valid() return oc_tab and vim.api.nvim_tabpage_is_valid(oc_tab) end
 
       -- Open (or jump to) a tab running `opencode` in the project root.
-      local function open_tab(focus)
-        local prev = vim.api.nvim_get_current_tabpage()
+      local function open_tab()
         if oc_tab_valid() then
-          if focus then
-            vim.api.nvim_set_current_tabpage(oc_tab)
-            vim.cmd.startinsert()
-          end
+          vim.api.nvim_set_current_tabpage(oc_tab)
+          vim.cmd.startinsert()
           return
         end
 
         vim.cmd.tabnew()
         vim.cmd("tcd " .. vim.fn.fnameescape(root()))
+        oc_tab = vim.api.nvim_get_current_tabpage()
 
         local job_opts = {
           cwd = root(),
@@ -43,19 +39,9 @@ return {
             end)
           end,
         }
-        if vim.fn.has "nvim-0.11" == 1 then
-          job_opts.term = true
-          vim.fn.jobstart({ "opencode" }, job_opts)
-        else
-          vim.fn.termopen({ "opencode" }, job_opts)
-        end
-
-        oc_tab = vim.api.nvim_get_current_tabpage()
-        if focus then
-          vim.cmd.startinsert()
-        else
-          vim.api.nvim_set_current_tabpage(prev)
-        end
+        job_opts.term = true
+        vim.fn.jobstart({ "opencode" }, job_opts)
+        vim.cmd.startinsert()
       end
 
       -- Switch between the OpenCode tab and the tab you came from.
@@ -69,45 +55,32 @@ return {
           end
         else
           prev_tab = cur
-          open_tab(true)
+          open_tab()
         end
       end
-
-      ---@type opencode.Opts
-      vim.g.opencode_opts = {
-        server = {
-          -- Called when no OpenCode is running: start one in a background tab.
-          start = function() open_tab(false) end,
-        },
-      }
 
       vim.o.autoread = true
 
-      local function oc(fn)
-        return function()
-          pin_cwd()
-          fn()
+      -- Add the current line, the selection, or the whole file to OpenCode's prompt.
+      local function mention(whole_file)
+        local path = vim.api.nvim_buf_get_name(0)
+        if path == "" or vim.bo.buftype ~= "" then
+          vim.notify("Current buffer is not a file.", vim.log.levels.ERROR, { title = "opencode" })
+          return
         end
+
+        local from, to
+        if not whole_file then
+          from, to = vim.fn.line "v", vim.fn.line "."
+        end
+        if vim.fn.mode() ~= "n" then vim.api.nvim_feedkeys(vim.keycode "<Esc>", "n", false) end
+
+        pin_cwd()
+        require("opencode").mention(path, from, to)
       end
 
-      vim.keymap.set(
-        { "n", "x" },
-        "<leader>oa",
-        oc(function() require("opencode").ask "@this: " end),
-        { desc = "Ask opencode" }
-      )
-      vim.keymap.set(
-        { "n", "x" },
-        "<leader>ox",
-        oc(function() require("opencode").select() end),
-        { desc = "Opencode actions…" }
-      )
-      vim.keymap.set(
-        { "n", "x" },
-        "<leader>og",
-        oc(function() require("opencode").prompt "@this" end),
-        { desc = "Add to opencode" }
-      )
+      vim.keymap.set({ "n", "x" }, "<leader>oa", function() mention(false) end, { desc = "Mention lines in opencode" })
+      vim.keymap.set("n", "<leader>og", function() mention(true) end, { desc = "Mention file in opencode" })
       vim.keymap.set("n", "<leader>ot", toggle_tab, { desc = "Toggle opencode tab" })
       vim.keymap.set({ "n", "t" }, "<C-;>", toggle_tab, { desc = "Toggle opencode tab" })
     end,
