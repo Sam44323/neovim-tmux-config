@@ -23,6 +23,7 @@ Personal-Neovim (AstroNvim v6) and tmux configuration.
 | [vim-fugitive](https://github.com/tpope/vim-fugitive) | Git: `<leader>gs` status, `<leader>gd` 3-way diff, `<leader>gch` choose current (left), `<leader>gcl` choose incoming (right) |
 | [gitsigns.nvim](https://github.com/lewis6991/gitsigns.nvim) | Git signs: `]c`/`[c` hunk nav, `<leader>ghs` stage, `<leader>ghr` reset, `<leader>ghp` preview, `<leader>ghb` blame |
 | [rustaceanvim](https://github.com/mrcjkb/rustaceanvim) | Rust IDE with codelldb DAP, auto-format on save |
+| variable-outline | Highlights code scopes with a salmon background and white text to attach persistent notes you can add `(vha)`, edit `(vhe)`, delete `(vhd)`, or view in a popup `(vhi)` |
 | [move.vim](https://github.com/yanganto/move.vim) | Move (Sui) syntax highlighting + `move-analyzer` LSP |
 | [neoscroll.nvim](https://github.com/karb94/neoscroll.nvim) | Smooth scrolling (`<C-u/d/b/f/y/e>`, `zt/zz/zb`) with circular easing |
 | [nvim-dap](https://github.com/mfussenegger/nvim-dap) | Debug Adapter Protocol base |
